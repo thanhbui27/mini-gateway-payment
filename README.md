@@ -106,23 +106,69 @@ either fully commit or fully roll back. Wallets are always locked in a determini
 
 ## How to run
 
+> For a detailed build & run guide (including troubleshooting), see [BUILD.md](BUILD.md).
+
+### Prerequisites
+
+- **JDK 21**
+- **Maven 3.9+**
+- **Docker Desktop** (for PostgreSQL + Redis, or to run the full stack)
+
+Check your setup:
+
+```bash
+java -version
+mvn -version
+docker --version
+```
+
+> If `docker` is *not recognized*, Docker Desktop is not installed or not started.
+> Install it from https://www.docker.com/products/docker-desktop, start it, then open a **new** terminal so the PATH is refreshed.
+
 ### Option A — Docker Compose (app + postgres + redis)
+
+Runs everything together:
 
 ```bash
 docker compose up --build
 ```
 
-The API will be available at `http://localhost:8080`.
+The API will be available at `http://localhost:8080`. Stop with `docker compose down` (add `-v` to also drop the DB volume).
 
-### Option B — Run locally
+### Option B — Run app locally, infra in Docker (recommended for dev)
 
-Start Postgres + Redis (e.g. via Docker), then:
+1. Start PostgreSQL + Redis:
 
-```bash
-mvn spring-boot:run
+   ```bash
+   docker compose up -d postgres redis
+   ```
+
+2. Run the application:
+
+   ```bash
+   mvn spring-boot:run
+   ```
+
+   Or run the built JAR:
+
+   ```bash
+   mvn clean package -DskipTests
+   java -jar target/mini-payment-gateway-0.0.1-SNAPSHOT.jar
+   ```
+
+### Option C — Use a locally installed PostgreSQL/Redis
+
+Create the database/user to match the defaults, then run `mvn spring-boot:run`:
+
+```sql
+CREATE DATABASE payment_db;
+CREATE USER payment WITH PASSWORD 'payment';
+GRANT ALL PRIVILEGES ON DATABASE payment_db TO payment;
 ```
 
-Required environment variables (defaults shown in `application.yml`):
+### Environment variables
+
+Defaults are shown in `application.yml`:
 
 ```
 SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/payment_db
@@ -139,6 +185,12 @@ http://localhost:8080/swagger-ui.html
 ```
 
 Authenticate by calling `/api/auth/login`, then click **Authorize** and paste the `accessToken`.
+
+### Troubleshooting
+
+- **`Connection to localhost:5432 refused`** — PostgreSQL isn't running. Start it first: `docker compose up -d postgres redis`.
+- **`docker: command not found` / `not recognized`** — Docker Desktop isn't installed or started. Open Docker Desktop, wait until it's running, then open a new terminal.
+- **Wrong Java version** — this project requires Java 21. Verify with `java -version` and point `JAVA_HOME` to a JDK 21 if needed.
 
 ---
 
